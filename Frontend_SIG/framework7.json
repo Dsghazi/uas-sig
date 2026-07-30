@@ -1,0 +1,31 @@
+{
+  "cwd": "C:\\project_pak_aris\\UAS-SIG",
+  "type": [
+    "cordova"
+  ],
+  "name": "SIG Lokasi",
+  "framework": "core",
+  "template": "single-view",
+  "bundler": "vite",
+  "cssPreProcessor": "less",
+  "theming": {
+    "customColor": false,
+    "color": "#007aff",
+    "darkMode": false,
+    "iconFonts": true
+  },
+  "customBuild": false,
+  "pkg": "id.ac.sig.location",
+  "cordova": {
+    "folder": "cordova",
+    "platforms": [
+      "android"
+    ],
+    "plugins": [
+      "cordova-plugin-statusbar",
+      "cordova-plugin-keyboard",
+      "cordova-plugin-splashscreen",
+      "cordova-plugin-geolocation"
+    ]
+  }
+}

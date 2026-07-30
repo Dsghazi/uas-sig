@@ -1,0 +1,690 @@
+<template>
+  <div class="page sig-page" data-name="home">
+    <div class="page-content sig-map-page">
+      <div id="sig-map"></div>
+
+      <div class="sig-compact-topbar">
+        <div class="sig-title-pill">
+          <span class="sig-title-kicker">SIG</span>
+          <strong>Sistem Informasi Geografis</strong>
+        </div>
+        <a href="#" class="button button-fill button-round sig-icon-button" id="btn-api-settings" aria-label="Pengaturan API">
+          <i class="icon f7-icons">gear_alt</i>
+        </a>
+      </div>
+
+      <div class="route-result-card" id="route-result-card" style="display:none">
+        <div class="route-result-header">
+          <div>
+            <span class="route-result-eyebrow">Rute aktif</span>
+            <div class="route-result-names" id="route-names"></div>
+          </div>
+          <button class="button button-small button-outline button-round" id="btn-clear-route">Hapus</button>
+        </div>
+        <div class="route-result-main">
+          <div>
+            <span class="route-result-label">Jarak</span>
+            <strong id="route-distance">-</strong>
+          </div>
+          <div>
+            <span class="route-result-label">Estimasi waktu</span>
+            <strong id="route-duration">-</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="sig-bottom-dock">
+        <button class="button button-fill button-round" id="btn-add-location">
+          <i class="icon f7-icons">plus</i>
+          <span>Lokasi</span>
+        </button>
+        <button class="button button-fill button-round color-gray" id="btn-open-locations">
+          <i class="icon f7-icons">list_bullet</i>
+          <span>Data</span>
+        </button>
+        <button class="button button-fill button-round color-green" id="btn-open-route">
+          <i class="icon f7-icons">arrow_branch</i>
+          <span>Rute</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sheet-modal sig-sheet" id="locations-sheet">
+      <div class="toolbar">
+        <div class="toolbar-inner">
+          <div class="left sheet-title">Data Lokasi</div>
+          <div class="right"><a class="link sheet-close">Tutup</a></div>
+        </div>
+      </div>
+      <div class="sheet-modal-inner">
+        <div class="page-content">
+          <div class="block block-strong inset location-help">
+            Data lokasi disimpan ke database. Lokasi baru dalam radius 20 meter dari data yang sudah ada akan otomatis ditolak.
+          </div>
+          <div class="list media-list inset" id="locations-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-modal sig-sheet route-sheet" id="route-sheet">
+      <div class="toolbar">
+        <div class="toolbar-inner">
+          <div class="left sheet-title">Rute Otomatis</div>
+          <div class="right"><a class="link sheet-close">Tutup</a></div>
+        </div>
+      </div>
+      <div class="sheet-modal-inner">
+        <div class="page-content">
+          <div class="block block-strong inset route-help">
+            Pilih lokasi asal dan tujuan. Setelah pilihan kedua dipilih, panel ini akan tertutup dan rute langsung ditampilkan pada peta.
+            <div class="route-auto-status" id="route-auto-status">Menunggu lokasi asal dan tujuan.</div>
+          </div>
+          <div class="list inset strong-ios dividers-ios">
+            <ul>
+              <li class="item-content item-input item-input-outline">
+                <div class="item-inner">
+                  <div class="item-title item-label">Dari lokasi</div>
+                  <div class="item-input-wrap input-dropdown-wrap">
+                    <select id="route-origin"></select>
+                  </div>
+                </div>
+              </li>
+              <li class="item-content item-input item-input-outline">
+                <div class="item-inner">
+                  <div class="item-title item-label">Ke lokasi</div>
+                  <div class="item-input-wrap input-dropdown-wrap">
+                    <select id="route-destination"></select>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="block no-margin-top">
+            <button class="button button-large button-fill button-round" id="btn-calculate-route">
+              Hitung ulang rute
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="popup" id="location-popup">
+      <div class="view">
+        <div class="page">
+          <div class="navbar">
+            <div class="navbar-bg"></div>
+            <div class="navbar-inner">
+              <div class="title" id="location-form-title">Tambah Lokasi</div>
+              <div class="right"><a class="link popup-close">Batal</a></div>
+            </div>
+          </div>
+          <div class="page-content">
+            <div class="block block-strong inset popup-intro">
+              Form lokasi dibuka dalam keadaan bersih. Isi koordinat secara manual, ambil dari GPS, atau pilih langsung dari peta.
+            </div>
+            <form id="location-form">
+              <input type="hidden" id="location-id" />
+              <div class="list inset strong-ios dividers-ios">
+                <ul>
+                  <li class="item-content item-input item-input-outline">
+                    <div class="item-inner">
+                      <div class="item-title item-label">Nama lokasi</div>
+                      <div class="item-input-wrap">
+                        <input type="text" id="location-name" maxlength="120" required placeholder="Contoh: Kampus Utama" />
+                      </div>
+                    </div>
+                  </li>
+                  <li class="item-content item-input item-input-outline">
+                    <div class="item-inner">
+                      <div class="item-title item-label">Deskripsi</div>
+                      <div class="item-input-wrap">
+                        <textarea id="location-description" maxlength="1000" placeholder="Keterangan lokasi"></textarea>
+                      </div>
+                    </div>
+                  </li>
+                  <li class="item-content item-input item-input-outline">
+                    <div class="item-inner">
+                      <div class="item-title item-label">Latitude</div>
+                      <div class="item-input-wrap">
+                        <input type="number" step="any" id="location-latitude" required placeholder="Contoh: -7.4528100" />
+                      </div>
+                    </div>
+                  </li>
+                  <li class="item-content item-input item-input-outline">
+                    <div class="item-inner">
+                      <div class="item-title item-label">Longitude</div>
+                      <div class="item-input-wrap">
+                        <input type="number" step="any" id="location-longitude" required placeholder="Contoh: 112.2305300" />
+                      </div>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="block location-coordinate-actions">
+                <button type="button" class="button button-outline button-round" id="btn-use-gps">
+                  Gunakan GPS
+                </button>
+                <button type="button" class="button button-outline button-round" id="btn-pick-map">
+                  Pilih di peta
+                </button>
+              </div>
+
+              <div class="block">
+                <button type="submit" class="button button-large button-fill button-round" id="btn-save-location">
+                  Simpan lokasi
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="popup" id="api-popup">
+      <div class="view">
+        <div class="page">
+          <div class="navbar">
+            <div class="navbar-bg"></div>
+            <div class="navbar-inner">
+              <div class="title">Koneksi Backend</div>
+              <div class="right"><a class="link popup-close">Tutup</a></div>
+            </div>
+          </div>
+          <div class="page-content">
+            <div class="block block-strong inset popup-intro">
+              Untuk aplikasi yang dapat dipakai dari mana saja, gunakan alamat API publik berbasis HTTPS, misalnya <code>https://sig-api.up.railway.app/api</code>. Nilai ini akan menjadi koneksi permanen aplikasi Android.
+            </div>
+            <div class="list inset strong-ios">
+              <ul>
+                <li class="item-content item-input item-input-outline">
+                  <div class="item-inner">
+                    <div class="item-title item-label">Base URL API publik</div>
+                    <div class="item-input-wrap">
+                      <input type="url" id="api-base-url" autocomplete="off" placeholder="https://domain-api/api" />
+                    </div>
+                  </div>
+                </li>
+                <li class="item-content item-input item-input-outline">
+                  <div class="item-inner">
+                    <div class="item-title item-label">API key</div>
+                    <div class="item-input-wrap">
+                      <input type="password" id="api-key" autocomplete="off" placeholder="Sama dengan SIG_API_KEY di server" />
+                    </div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="block grid grid-cols-2 grid-gap">
+              <button class="button button-large button-outline button-round" id="btn-test-api">Tes koneksi</button>
+              <button class="button button-large button-fill button-round" id="btn-save-api">Simpan</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+  import { locationApi, routingApi, systemApi } from '../js/api.js';
+  import { getApiBaseUrl, setApiBaseUrl, getApiKey, setApiKey } from '../js/config.js';
+
+  export default (props, { $f7, $on }) => {
+    let map;
+    let locationLayer;
+    let routeLayer;
+    let locations = [];
+    let editingLocation = null;
+    let mapPickMode = false;
+    let autoRoutingLock = false;
+
+    const byId = (id) => document.getElementById(id);
+
+    const escapeHtml = (value = '') => String(value)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+
+    function showError(error) {
+      console.error(error);
+      $f7.dialog.alert(error?.message || 'Terjadi kesalahan.', 'Gagal');
+    }
+
+    function locationIcon() {
+      return L.divIcon({
+        className: 'sig-location-marker',
+        html: '<div class="sig-location-marker-dot"></div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+    }
+
+    function clearLocationMarkers() {
+      if (locationLayer) locationLayer.clearLayers();
+    }
+
+    function addLocationMarker(location, { openPopup = false } = {}) {
+      const marker = L.marker([location.latitude, location.longitude], {
+        icon: locationIcon(),
+      });
+      marker.bindPopup(`
+        <strong>${escapeHtml(location.name)}</strong><br>
+        <span>${escapeHtml(location.description || 'Tanpa deskripsi')}</span><br>
+        <small>${Number(location.latitude).toFixed(6)}, ${Number(location.longitude).toFixed(6)}</small>
+      `);
+      marker.addTo(locationLayer);
+      if (openPopup) marker.openPopup();
+      return marker;
+    }
+
+    function showSingleLocation(location) {
+      clearRoute(false);
+      clearLocationMarkers();
+      addLocationMarker(location, { openPopup: true });
+      map.flyTo([location.latitude, location.longitude], 18);
+    }
+
+    function renderLocationOptions() {
+      const options = [
+        '<option value="">Pilih lokasi</option>',
+        ...locations.map((location) => `<option value="${location.id}">${escapeHtml(location.name)}</option>`),
+      ].join('');
+      byId('route-origin').innerHTML = options;
+      byId('route-destination').innerHTML = options;
+    }
+
+    function renderLocationList() {
+      const container = byId('locations-list');
+      if (locations.length === 0) {
+        container.innerHTML = '<div class="block empty-state">Belum ada lokasi di database.</div>';
+        return;
+      }
+
+      container.innerHTML = `<ul>${locations.map((location) => `
+        <li>
+          <div class="item-content">
+            <div class="item-media"><i class="icon f7-icons">placemark_fill</i></div>
+            <div class="item-inner">
+              <div class="item-title-row">
+                <div class="item-title">${escapeHtml(location.name)}</div>
+              </div>
+              <div class="item-subtitle">${escapeHtml(location.description || 'Tanpa deskripsi')}</div>
+              <div class="item-text location-coordinates">${Number(location.latitude).toFixed(6)}, ${Number(location.longitude).toFixed(6)}</div>
+              <div class="location-list-actions">
+                <button class="button button-small button-outline" data-action="view" data-id="${location.id}">Lihat</button>
+                <button class="button button-small button-outline" data-action="edit" data-id="${location.id}">Edit</button>
+                <button class="button button-small button-outline color-red" data-action="delete" data-id="${location.id}">Hapus</button>
+              </div>
+            </div>
+          </div>
+        </li>
+      `).join('')}</ul>`;
+    }
+
+    function renderAll() {
+      // Data tetap tersedia untuk menu Data dan Rute, tetapi marker tidak
+      // langsung digambar agar peta selalu bersih saat aplikasi dibuka/refresh.
+      renderLocationOptions();
+      renderLocationList();
+    }
+
+    async function loadLocations() {
+      const response = await locationApi.list();
+      locations = response.data || [];
+      renderAll();
+    }
+
+    function resetLocationForm() {
+      editingLocation = null;
+      byId('location-id').value = '';
+      byId('location-name').value = '';
+      byId('location-description').value = '';
+      byId('location-latitude').value = '';
+      byId('location-longitude').value = '';
+      byId('location-form-title').textContent = 'Tambah Lokasi';
+    }
+
+    function openCreateLocation() {
+      resetLocationForm();
+      $f7.popup.open('#location-popup');
+    }
+
+    function openEditLocation(location) {
+      editingLocation = location;
+      byId('location-id').value = location.id;
+      byId('location-name').value = location.name;
+      byId('location-description').value = location.description || '';
+      byId('location-latitude').value = location.latitude;
+      byId('location-longitude').value = location.longitude;
+      byId('location-form-title').textContent = 'Edit Lokasi';
+      $f7.popup.open('#location-popup');
+    }
+
+    async function saveLocation(event) {
+      event.preventDefault();
+      const button = byId('btn-save-location');
+      const payload = {
+        name: byId('location-name').value.trim(),
+        description: byId('location-description').value.trim() || null,
+        latitude: Number(byId('location-latitude').value),
+        longitude: Number(byId('location-longitude').value),
+      };
+
+      if (!payload.name || !Number.isFinite(payload.latitude) || !Number.isFinite(payload.longitude)) {
+        $f7.dialog.alert('Nama dan koordinat wajib diisi.', 'Data belum lengkap');
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Menyimpan...';
+      try {
+        const response = editingLocation
+          ? await locationApi.update(editingLocation.id, payload)
+          : await locationApi.create(payload);
+        $f7.popup.close('#location-popup');
+        await loadLocations();
+        const saved = response.data;
+        clearLocationMarkers();
+        addLocationMarker(saved, { openPopup: true });
+        map.flyTo([saved.latitude, saved.longitude], 17);
+        resetLocationForm();
+        $f7.toast.create({ text: response.message, closeTimeout: 2200 }).open();
+      } catch (error) {
+        showError(error);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Simpan lokasi';
+      }
+    }
+
+    function gpsErrorMessage(error) {
+      if (!error) return 'Koordinat GPS gagal diperoleh.';
+      if (error.code === 1) {
+        return 'Izin lokasi ditolak. Aktifkan izin lokasi untuk browser atau aplikasi ini, lalu coba lagi.';
+      }
+      if (error.code === 2) {
+        return 'Lokasi tidak tersedia. Pastikan layanan lokasi/GPS perangkat aktif.';
+      }
+      if (error.code === 3) {
+        return 'Permintaan GPS melewati batas waktu. Coba di area yang sinyal lokasinya lebih baik.';
+      }
+      return error.message || 'Koordinat GPS gagal diperoleh.';
+    }
+
+    function useGps() {
+      const isCordova = Boolean(window.cordova || $f7.device?.cordova);
+
+      // Browser hanya mengizinkan Geolocation pada HTTPS atau loopback
+      // seperti localhost/127.0.0.1. Alamat LAN HTTP akan ditolak browser.
+      if (!isCordova && !window.isSecureContext) {
+        $f7.dialog.alert(
+          'Browser memblokir GPS karena aplikasi dibuka melalui alamat HTTP jaringan. Untuk pengujian di laptop, buka http://localhost:5173 atau http://127.0.0.1:5173. Untuk HP, gunakan APK Cordova atau alamat HTTPS.',
+          'GPS diblokir browser',
+        );
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        $f7.dialog.alert('Fitur lokasi tidak tersedia pada perangkat atau browser ini.', 'GPS tidak tersedia');
+        return;
+      }
+
+      $f7.dialog.preloader('Mengambil lokasi perangkat...');
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          $f7.dialog.close();
+          byId('location-latitude').value = position.coords.latitude.toFixed(7);
+          byId('location-longitude').value = position.coords.longitude.toFixed(7);
+          $f7.toast.create({
+            text: `Koordinat GPS berhasil diambil (akurasi ±${Math.round(position.coords.accuracy || 0)} m).`,
+            closeTimeout: 2600,
+          }).open();
+        },
+        (error) => {
+          $f7.dialog.close();
+          $f7.dialog.alert(gpsErrorMessage(error), 'GPS gagal');
+        },
+        { enableHighAccuracy: true, timeout: 30000, maximumAge: 15000 },
+      );
+    }
+
+    function startMapPick() {
+      mapPickMode = true;
+      $f7.popup.close('#location-popup');
+      $f7.toast.create({
+        text: 'Ketuk satu titik pada peta.',
+        closeTimeout: 2500,
+        position: 'center',
+      }).open();
+    }
+
+    function getSelectedRouteIds() {
+      return {
+        originId: byId('route-origin').value,
+        destinationId: byId('route-destination').value,
+      };
+    }
+
+    async function calculateRoute(force = false) {
+      const { originId, destinationId } = getSelectedRouteIds();
+      if (!originId || !destinationId) {
+        if (force) $f7.dialog.alert('Pilih lokasi awal dan tujuan.');
+        return;
+      }
+      if (originId === destinationId) {
+        if (force) $f7.dialog.alert('Lokasi awal dan tujuan harus berbeda.');
+        return;
+      }
+      if (autoRoutingLock) return;
+      autoRoutingLock = true;
+
+      const button = byId('btn-calculate-route');
+      const status = byId('route-auto-status');
+      button.disabled = true;
+      button.textContent = 'Menghitung...';
+      if (status) status.textContent = 'Menghitung rute otomatis...';
+      $f7.preloader.show();
+      try {
+        const response = await routingApi.calculate(originId, destinationId);
+        const route = response.data;
+        if (routeLayer) map.removeLayer(routeLayer);
+        clearLocationMarkers();
+        addLocationMarker(route.origin);
+        addLocationMarker(route.destination);
+        routeLayer = L.geoJSON(route.geometry, {
+          style: {
+            color: '#2563eb',
+            weight: 6,
+            opacity: 0.9,
+          },
+        }).addTo(map);
+        map.fitBounds(routeLayer.getBounds().pad(0.2));
+
+        byId('route-distance').textContent = route.distance_text;
+        byId('route-duration').textContent = route.duration_text;
+        byId('route-names').textContent = `${route.origin.name} → ${route.destination.name}`;
+        byId('route-result-card').style.display = 'block';
+        if (status) status.textContent = 'Rute berhasil dihitung dan ditampilkan pada peta.';
+        $f7.sheet.close('#route-sheet');
+        $f7.toast.create({
+          text: `Rute ${route.origin.name} ke ${route.destination.name} berhasil ditampilkan.`,
+          closeTimeout: 2600,
+        }).open();
+      } catch (error) {
+        if (status) status.textContent = 'Rute gagal dihitung. Periksa koneksi routing dan coba lagi.';
+        showError(error);
+      } finally {
+        $f7.preloader.hide();
+        button.disabled = false;
+        button.textContent = 'Hitung ulang rute';
+        autoRoutingLock = false;
+      }
+    }
+
+    function autoCalculateRoute() {
+      const { originId, destinationId } = getSelectedRouteIds();
+      const status = byId('route-auto-status');
+
+      if (!originId || !destinationId) {
+        if (status) status.textContent = 'Menunggu lokasi asal dan tujuan.';
+        return;
+      }
+
+      if (originId === destinationId) {
+        if (status) status.textContent = 'Lokasi asal dan tujuan harus berbeda.';
+        return;
+      }
+
+      calculateRoute(false);
+    }
+
+    function clearRoute(resetSelections = true) {
+      if (routeLayer) {
+        map.removeLayer(routeLayer);
+        routeLayer = null;
+      }
+      clearLocationMarkers();
+      byId('route-result-card').style.display = 'none';
+      if (resetSelections) {
+        if (byId('route-origin')) byId('route-origin').value = '';
+        if (byId('route-destination')) byId('route-destination').value = '';
+      }
+      if (byId('route-auto-status')) {
+        byId('route-auto-status').textContent = 'Menunggu lokasi asal dan tujuan.';
+      }
+    }
+
+    async function testApi() {
+      $f7.preloader.show();
+      try {
+        const enteredUrl = setApiBaseUrl(byId('api-base-url').value);
+        setApiKey(byId('api-key').value);
+        byId('api-base-url').value = enteredUrl;
+        const response = await systemApi.health(enteredUrl);
+        $f7.dialog.alert(`${response.service}: ${response.status}`, 'Koneksi berhasil');
+      } catch (error) {
+        showError(error);
+      } finally {
+        $f7.preloader.hide();
+      }
+    }
+
+    $on('pageInit', async () => {
+      map = L.map('sig-map', { zoomControl: false }).setView([-7.546, 112.233], 14);
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors',
+      }).addTo(map);
+      locationLayer = L.layerGroup().addTo(map);
+
+      map.on('click', (event) => {
+        if (!mapPickMode) return;
+        mapPickMode = false;
+        byId('location-latitude').value = event.latlng.lat.toFixed(7);
+        byId('location-longitude').value = event.latlng.lng.toFixed(7);
+        $f7.popup.open('#location-popup');
+      });
+
+      byId('btn-add-location').addEventListener('click', openCreateLocation);
+      byId('btn-open-locations').addEventListener('click', () => $f7.sheet.open('#locations-sheet'));
+      byId('btn-open-route').addEventListener('click', () => {
+        if (locations.length < 2) {
+          $f7.dialog.alert('Tambahkan minimal dua lokasi terlebih dahulu.');
+          return;
+        }
+        $f7.sheet.open('#route-sheet');
+      });
+      byId('location-form').addEventListener('submit', saveLocation);
+      byId('btn-use-gps').addEventListener('click', useGps);
+      byId('btn-pick-map').addEventListener('click', startMapPick);
+      byId('btn-calculate-route').addEventListener('click', () => calculateRoute(true));
+      byId('btn-clear-route').addEventListener('click', clearRoute);
+      byId('route-origin').addEventListener('change', autoCalculateRoute);
+      byId('route-destination').addEventListener('change', autoCalculateRoute);
+
+      byId('locations-list').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+        const location = locations.find((item) => item.id === Number(button.dataset.id));
+        if (!location) return;
+
+        if (button.dataset.action === 'view') {
+          $f7.sheet.close('#locations-sheet');
+          showSingleLocation(location);
+        }
+        if (button.dataset.action === 'edit') {
+          $f7.sheet.close('#locations-sheet');
+          openEditLocation(location);
+        }
+        if (button.dataset.action === 'delete') {
+          $f7.dialog.confirm(`Hapus lokasi “${location.name}”?`, 'Konfirmasi', async () => {
+            try {
+              const response = await locationApi.remove(location.id);
+              clearRoute();
+              await loadLocations();
+              $f7.toast.create({ text: response.message, closeTimeout: 2000 }).open();
+            } catch (error) {
+              showError(error);
+            }
+          });
+        }
+      });
+
+      byId('btn-api-settings').addEventListener('click', () => {
+        try {
+          byId('api-base-url').value = getApiBaseUrl();
+        } catch (error) {
+          byId('api-base-url').value = '';
+        }
+        byId('api-key').value = getApiKey();
+        $f7.popup.open('#api-popup');
+      });
+      byId('btn-save-api').addEventListener('click', async () => {
+        try {
+          setApiBaseUrl(byId('api-base-url').value);
+          setApiKey(byId('api-key').value);
+          $f7.popup.close('#api-popup');
+          clearRoute();
+          await loadLocations();
+          $f7.toast.create({ text: 'Koneksi API publik disimpan.', closeTimeout: 2000 }).open();
+        } catch (error) {
+          showError(error);
+        }
+      });
+      byId('btn-test-api').addEventListener('click', testApi);
+      byId('location-popup').addEventListener('popup:closed', () => {
+        if (!editingLocation) {
+          resetLocationForm();
+        }
+      });
+
+      // Keadaan awal selalu bersih: tanpa marker, tanpa garis rute,
+      // dan tanpa pilihan koordinat/rute yang tersisa dari sesi sebelumnya.
+      clearRoute();
+      clearLocationMarkers();
+      resetLocationForm();
+
+      try {
+        await loadLocations();
+      } catch (error) {
+        $f7.toast.create({
+          text: 'Backend belum terhubung. Buka ikon pengaturan.',
+          closeTimeout: 4000,
+          position: 'center',
+        }).open();
+      }
+    });
+
+    $on('pageBeforeRemove', () => {
+      if (map) map.remove();
+    });
+
+    return $render;
+  };
+</script>

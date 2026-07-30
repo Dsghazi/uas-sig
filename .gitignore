@@ -1,0 +1,9 @@
+**/.env
+**/vendor/
+**/node_modules/
+**/www/
+**/cordova/www/
+**/cordova/platforms/
+**/storage/logs/*.log
+*.apk
+*.aab
